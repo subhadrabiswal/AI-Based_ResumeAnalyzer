@@ -1,7 +1,7 @@
 import streamlit as st
 import matplotlib.pyplot as plt
 import pandas as pd
-import mysql.connector
+import psycopg2
 from datetime import datetime
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
@@ -24,19 +24,21 @@ st.markdown("""<meta name="google-site-verification" content="Ur5oXAnC1cNCwVqD3_
 # DATABASE CONFIG (FIXED)
 # =====================
 import os
+from dotenv import load_dotenv
 
-DB_CONFIG = {
-    "host": "localhost",   
-    "user": "root",
-    "password": "sb@19092006",
-    "database": "resume_analyzer"
-}
+load_dotenv()
 
 def connect_db():
+    database_url = os.getenv("DATABASE_URL")
+    if not database_url:
+        st.error("❌ PostgreSQL connection error: DATABASE_URL is not set. Add it to your .env file.")
+        return None
     try:
-        return mysql.connector.connect(**DB_CONFIG)
+        if "sslmode=" in database_url:
+            return psycopg2.connect(database_url)
+        return psycopg2.connect(database_url, sslmode="require")
     except Exception as e:
-        st.error(f"❌ MySQL connection error: {e}")
+        st.error(f"❌ PostgreSQL connection error: {e}")
         return None
 # =====================
 # NLTK SETUP
@@ -59,8 +61,11 @@ download_nltk_resources()
 # DATABASE FUNCTIONS
 # =====================
 def init_db():
+    conn = connect_db()
+    if conn is None:
+        return
+    cur = None
     try:
-        conn = connect_db()
         cur = conn.cursor()
 
         cur.execute("""
@@ -75,15 +80,21 @@ def init_db():
         """)
 
         conn.commit()
-        cur.close()
-        conn.close()
 
     except Exception as e:
+        conn.rollback()
         st.error(f"Database error: {e}")
+    finally:
+        if cur is not None:
+            cur.close()
+        conn.close()
 
 def save_to_db(names, scores, job_desc, processed_texts):
+    conn = connect_db()
+    if conn is None:
+        return
+    cursor = None
     try:
-        conn = connect_db()
         cursor = conn.cursor()
 
         for n, s, t in zip(names, scores, processed_texts):
@@ -94,15 +105,21 @@ def save_to_db(names, scores, job_desc, processed_texts):
             """, (n, s, job_desc[:1000], datetime.now(),t[:1000]))
 
         conn.commit()
-        cursor.close()
-        conn.close()
 
     except Exception as e:
+        conn.rollback()
         st.error(f"Database save error: {e}")
+    finally:
+        if cursor is not None:
+            cursor.close()
+        conn.close()
 
 def get_db_stats():
+    conn = connect_db()
+    if conn is None:
+        return pd.DataFrame()
+    cursor = None
     try:
-        conn = connect_db()
         cursor = conn.cursor()
 
         cursor.execute("""
@@ -113,14 +130,15 @@ def get_db_stats():
 
         data = cursor.fetchall()
 
-        cursor.close()
-        conn.close()
-
         return pd.DataFrame(data, columns=["Resume", "Score", "Date"])
 
     except Exception as e:
         st.error(f"Database read error: {e}")
         return pd.DataFrame()
+    finally:
+        if cursor is not None:
+            cursor.close()
+        conn.close()
 # -----------------------------------
 #========== HEADER-------------------
 # -------------------------------

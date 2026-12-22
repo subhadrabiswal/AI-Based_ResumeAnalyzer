@@ -2,7 +2,8 @@ streamlit
 pandas
 matplotlib
 scikit-learn
-mysql-connector-python
+psycopg2-binary
+python-dotenv
 PyPDF2
 nltk
 python-docx

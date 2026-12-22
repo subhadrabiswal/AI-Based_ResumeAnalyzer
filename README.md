@@ -1,4 +1,6 @@
 # AI-Based_ResumeAnalyzer
-live : https://ai-based-resume-analyzer-7dt8.onrender.com
+This one is my personal projet:
+To run locally: streamlit run main.py
+live :
 <br>
 Developed & Deployed By : SUBHADRA BISWAL
