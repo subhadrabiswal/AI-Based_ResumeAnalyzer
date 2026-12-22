@@ -1,7 +1,14 @@
 # AI-Based_ResumeAnalyzer
-This one is my personal projet:
+**This one is my personal projet**
 <br>
-To run locally: streamlit run main.py
+
+**Primary repo contains the current, actively maintained version of AI-Based Resume Analyzer**
+<br>
+
+**To run locally:**
+```bash
+   streamlit run main.py
+   ``` 
 <br>
 live :
 <br>
